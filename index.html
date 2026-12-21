@@ -236,7 +236,7 @@ function telaUnidades() {
       <div class="campo"><label for="fp">Prédio</label><select id="fp"><option value="">Todos</option>${predios.map(p => `<option ${S.f.predio === p ? "selected" : ""}>${esc(p)}</option>`).join("")}</select></div>
       <div class="campo"><label for="fd">Dia</label><input id="fd" type="date" min="${hoje()}" value="${esc(S.f.dia)}"><button class="btn" id="fdtodos" type="button" style="margin-top:4px">${S.f.dia ? "Ver todos os dias" : "Só a partir de hoje"}</button></div>
       <div class="campo"><label for="fb">Buscar</label><input id="fb" placeholder="Unidade, planta, varanda…" value="${esc(S.f.busca)}"></div></div>
-    ${lista.length ? lista.map(cardUnidade).join("") : `<div class="card vazio">Nenhuma unidade com horário livre para esse filtro.<br><span class="sub">Novos horários aparecem aqui na hora em que a imobiliária abrir.</span></div>`}
+    ${lista.length ? lista.map(cardUnidade).join("") : `<div class="card vazio">Nenhuma unidade com horário livre para esse filtro.${S.f.dia ? "<br><b>Dica:</b> o filtro está em um dia só — toque em “Ver todos os dias”." : ""}<br><span class="sub">Novos horários aparecem aqui na hora em que a imobiliária abrir.</span></div>`}
     ${sel.length ? `<div class="carrinho"><div><b>${sel.length} visita(s) escolhida(s)</b><div class="sub">${sel.map(s => `${esc(s.predio)} ${esc(s.unidade)} · ${esc(dataBr(s.dia))} ${esc(s.hora)}`).join(" | ")}</div></div><div><button class="btn" id="limpar">Limpar</button> <button class="btn pri" id="conf">Continuar</button></div></div>` : ""}`;
 }
 
