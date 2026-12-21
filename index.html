@@ -1,0 +1,348 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Visitas a apartamentos</title>
+<meta name="robots" content="noindex">
+<style>
+:root{
+  --bg:#f4f6f9; --card:#ffffff; --txt:#16202e; --sub:#5d6b80; --linha:#e2e7ef;
+  --azul:#2b5fa8; --azul-bg:#e6eefb; --verde:#1e7f57; --verde-bg:#e3f5ec; --ambar:#b26a00; --ambar-bg:#fff0c2; --verm:#c23b3b; --verm-bg:#fde8e8;
+  --sombra:0 1px 2px rgba(16,24,40,.06),0 4px 14px rgba(16,24,40,.06);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-tema="claro"]){
+    --bg:#0f141b; --card:#171e29; --txt:#e8edf5; --sub:#97a3b6; --linha:#273245;
+    --azul:#7aa7ea; --azul-bg:#1b2a44; --verde:#5fd0a0; --verde-bg:#14332a; --ambar:#f0b84a; --ambar-bg:#3a2d10; --verm:#f08080; --verm-bg:#3b1c1c;
+    --sombra:none;
+  }
+}
+:root[data-tema="escuro"]{
+  --bg:#0f141b; --card:#171e29; --txt:#e8edf5; --sub:#97a3b6; --linha:#273245;
+  --azul:#7aa7ea; --azul-bg:#1b2a44; --verde:#5fd0a0; --verde-bg:#14332a; --ambar:#f0b84a; --ambar-bg:#3a2d10; --verm:#f08080; --verm-bg:#3b1c1c; --sombra:none;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+.topo{position:sticky;top:0;z-index:5;background:var(--card);border-bottom:1px solid var(--linha);padding:10px 16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.topo h1{font-size:17px;margin:0;flex:1;min-width:160px}
+.wrap{max-width:1040px;margin:0 auto;padding:16px}
+.card{background:var(--card);border:1px solid var(--linha);border-radius:14px;box-shadow:var(--sombra);padding:16px}
+.btn{border:1px solid var(--linha);background:var(--card);border-radius:10px;padding:8px 14px;cursor:pointer;min-height:40px}
+.btn:hover{border-color:var(--azul)}
+.btn.pri{background:var(--azul);border-color:var(--azul);color:#fff;font-weight:600}
+[data-tema="escuro"] .btn.pri, :root:not([data-tema="claro"]) .btn.pri{color:#0b1220}
+.btn.perigo{color:var(--verm)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.campo{display:flex;flex-direction:column;gap:4px;margin-bottom:12px}
+.campo label{font-size:12px;color:var(--sub);font-weight:600}
+.campo input,.campo select,.campo textarea{border:1px solid var(--linha);background:var(--bg);border-radius:10px;padding:10px 12px;min-height:42px;width:100%}
+.campo input:focus,.campo select:focus,.campo textarea:focus{outline:2px solid var(--azul);outline-offset:1px}
+.abas{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap}
+.aba{padding:8px 14px;border-radius:999px;border:1px solid var(--linha);background:var(--card);cursor:pointer}
+.aba.on{background:var(--azul);color:#fff;border-color:var(--azul);font-weight:600}
+.msg{padding:10px 12px;border-radius:10px;margin:10px 0;font-size:14px}
+.msg.erro{background:var(--verm-bg);color:var(--verm)} .msg.ok{background:var(--verde-bg);color:var(--verde)} .msg.aviso{background:var(--ambar-bg);color:var(--ambar)}
+.login{max-width:430px;margin:6vh auto}
+.login h2{margin:0 0 4px}
+.sub{color:var(--sub);font-size:13px}
+.filtros{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:14px}
+.filtros .campo{margin:0}
+.unidade{margin-bottom:14px}
+.unidade header{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;flex-wrap:wrap}
+.unidade h3{margin:0;font-size:17px}
+.total{font-weight:700;color:var(--verde);font-size:18px}
+.info{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px;margin:12px 0}
+.info div{background:var(--bg);border:1px solid var(--linha);border-radius:10px;padding:8px 10px}
+.info small{display:block;color:var(--sub);font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.02em}
+.info b{font-size:14px;word-break:break-word}
+.dia{margin-top:10px}
+.dia h4{margin:0 0 6px;font-size:13px;color:var(--sub)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--linha);background:var(--card);border-radius:999px;padding:6px 12px;cursor:pointer;min-height:36px}
+.chip:hover{border-color:var(--azul)}
+.chip.sel{background:var(--azul);color:#fff;border-color:var(--azul);font-weight:600}
+.chip.bloq{opacity:.45;cursor:not-allowed;text-decoration:line-through}
+.carrinho{position:sticky;bottom:0;background:var(--card);border-top:1px solid var(--linha);padding:12px 16px;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;box-shadow:0 -4px 14px rgba(16,24,40,.08)}
+.sel-item{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--linha)}
+.vis{display:grid;grid-template-columns:1fr 1fr 40px;gap:8px;align-items:end;margin-bottom:8px}
+.selo{display:inline-block;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:700}
+.selo.agendada{background:var(--azul-bg);color:var(--azul)} .selo.cancelada{background:var(--verm-bg);color:var(--verm)} .selo.realizada{background:var(--verde-bg);color:var(--verde)} .selo.faltou{background:var(--ambar-bg);color:var(--ambar)}
+.vazio{text-align:center;color:var(--sub);padding:34px 10px}
+.modal-fundo{position:fixed;inset:0;background:rgba(10,15,25,.55);display:flex;align-items:flex-end;justify-content:center;z-index:20}
+.modal{background:var(--card);width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:16px 16px 0 0;padding:18px}
+@media(min-width:700px){.modal-fundo{align-items:center}.modal{border-radius:16px}}
+.oculto{display:none!important}
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+// Chave PÚBLICA (publishable) do Supabase: a mesma do ERP. Quem protege os dados são as regras (RLS) do banco.
+const SUPABASE_URL = "https://nawvynncnytpjhvlnlio.supabase.co";
+const SUPABASE_KEY = "sb_publishable_-vB62IS2C30cbHQFZjNiNg_1m5KM8SH";
+
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: true, autoRefreshToken: true } });
+const $app = document.getElementById("app");
+const S = { user: null, corretor: null, unidades: [], slots: [], visitas: [], aba: "unidades", sel: new Map(), f: { predio: "", busca: "", dia: "" }, canal: null, msg: null };
+
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const el = (html) => { const t = document.createElement("template"); t.innerHTML = html.trim(); return t.content.firstElementChild; };
+const dataBr = (iso) => { const [y, m, d] = iso.split("-").map(Number); const dt = new Date(y, m - 1, d); return dt.toLocaleDateString("pt-BR", { weekday: "short", day: "2-digit", month: "2-digit" }); };
+const hoje = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+const traduz = (e) => {
+  const m = (e && (e.message || e.error_description)) || String(e);
+  if (/Invalid login credentials/i.test(m)) return "E-mail ou senha incorretos.";
+  if (/already registered|User already/i.test(m)) return "Esse e-mail já tem cadastro. Use \"Entrar\".";
+  if (/Password should be/i.test(m)) return "A senha precisa de pelo menos 8 caracteres.";
+  if (/Email not confirmed/i.test(m)) return "Confirme seu e-mail (link que enviamos) e entre de novo.";
+  if (/rate limit/i.test(m)) return "Muitas tentativas. Aguarde alguns minutos.";
+  if (/duplicate key|ux_visitas_slot_ativa/i.test(m)) return "Esse horário acabou de ser reservado por outra pessoa. Escolha outro.";
+  return m;
+};
+
+// ------------------------------------------------------------------ dados
+async function carregarCorretor() {
+  const { data, error } = await sb.from("visitas_corretores").select("*").eq("uid", S.user.id).maybeSingle();
+  if (error) throw error;
+  if (!data) {      // primeira entrada depois de confirmar o e-mail: grava o cadastro com o que foi digitado no formulário
+    const md = S.user.user_metadata || {};
+    if (md.nome && md.creci) {
+      const r = await sb.rpc("visitas_cadastrar", { p_nome: md.nome, p_creci: md.creci });
+      if (r.error) throw r.error;
+      const again = await sb.from("visitas_corretores").select("*").eq("uid", S.user.id).maybeSingle();
+      S.corretor = again.data || null;
+      return;
+    }
+  }
+  S.corretor = data;
+}
+async function carregarTudo() {
+  const [u, s, v] = await Promise.all([
+    sb.from("visitas_unidades").select("*").order("predio").order("unidade"),
+    sb.from("visitas_slots").select("*").gte("dia", hoje()).order("dia").order("hora"),
+    sb.from("visitas").select("*, visitas_slots(predio,unidade,dia,hora,duracao_min)").order("criado_em", { ascending: false }),
+  ]);
+  for (const r of [u, s, v]) if (r.error) throw r.error;
+  S.unidades = u.data; S.slots = s.data; S.visitas = v.data;
+  // tira da seleção o que acabou de ser reservado por outra pessoa
+  for (const id of [...S.sel.keys()]) { const sl = S.slots.find(x => x.id === id); if (!sl || sl.reservado) S.sel.delete(id); }
+}
+function assinar() {
+  if (S.canal) sb.removeChannel(S.canal);
+  let t = null; const recarrega = () => { clearTimeout(t); t = setTimeout(async () => { try { await carregarTudo(); desenhar(); } catch (e) { /* sem rede: mantém a tela */ } }, 250); };
+  S.canal = sb.channel("visitas-site")
+    .on("postgres_changes", { event: "*", schema: "public", table: "visitas_slots" }, recarrega)
+    .on("postgres_changes", { event: "*", schema: "public", table: "visitas_unidades" }, recarrega)
+    .on("postgres_changes", { event: "*", schema: "public", table: "visitas" }, recarrega)
+    .on("postgres_changes", { event: "*", schema: "public", table: "visitas_corretores" }, async () => { await carregarCorretor(); await entrar(false); })
+    .subscribe();
+}
+
+// ------------------------------------------------------------------ telas
+function topo() {
+  const nome = S.corretor ? S.corretor.nome : (S.user?.email || "");
+  return `<div class="topo"><h1>🏢 Visitas a apartamentos</h1><span class="sub">${esc(nome)}</span><button class="btn" id="sair">Sair</button></div>`;
+}
+function msgHtml() { return S.msg ? `<div class="msg ${S.msg.t}">${esc(S.msg.m)}</div>` : ""; }
+function aviso(m, t = "ok") { S.msg = { m, t }; desenhar(); if (t === "ok") setTimeout(() => { if (S.msg && S.msg.m === m) { S.msg = null; desenhar(); } }, 5000); }
+
+function telaLogin(modo = "entrar") {
+  $app.innerHTML = `<div class="wrap"><div class="card login">
+    <h2>Visitas a apartamentos</h2><p class="sub">Acesso exclusivo para corretores. Crie sua conta uma vez; a imobiliária confere seu CRECI e libera.</p>
+    <div class="abas"><button class="aba ${modo === "entrar" ? "on" : ""}" data-m="entrar">Entrar</button><button class="aba ${modo === "criar" ? "on" : ""}" data-m="criar">Criar conta</button></div>
+    <form id="f" novalidate>
+      ${modo === "criar" ? `<div class="campo"><label for="nome">Nome completo</label><input id="nome" autocomplete="name" required></div>
+      <div class="campo"><label for="creci">CRECI</label><input id="creci" autocomplete="off" required placeholder="Ex.: 123456-F"></div>` : ""}
+      <div class="campo"><label for="email">E-mail</label><input id="email" type="email" autocomplete="email" required></div>
+      <div class="campo"><label for="senha">Senha ${modo === "criar" ? "(mín. 8 caracteres)" : ""}</label><input id="senha" type="password" autocomplete="${modo === "criar" ? "new-password" : "current-password"}" minlength="8" required></div>
+      <div id="m">${msgHtml()}</div>
+      <button class="btn pri" style="width:100%" id="go">${modo === "criar" ? "Criar conta" : "Entrar"}</button>
+    </form></div></div>`;
+  $app.querySelectorAll("[data-m]").forEach(b => b.onclick = () => { S.msg = null; telaLogin(b.dataset.m); });
+  document.getElementById("f").onsubmit = async (ev) => {
+    ev.preventDefault();
+    const v = id => (document.getElementById(id)?.value || "").trim();
+    const m = document.getElementById("m"); const go = document.getElementById("go");
+    const falha = t => { m.innerHTML = `<div class="msg erro">${esc(t)}</div>`; go.disabled = false; };
+    go.disabled = true; m.innerHTML = "";
+    try {
+      if (modo === "criar") {
+        if (v("nome").split(/\s+/).length < 2) return falha("Informe nome e sobrenome.");
+        if (v("creci").length < 3) return falha("Informe o CRECI.");
+        if (v("senha").length < 8) return falha("A senha precisa de pelo menos 8 caracteres.");
+        const r = await sb.auth.signUp({ email: v("email"), password: v("senha"), options: { data: { nome: v("nome"), creci: v("creci") } } });
+        if (r.error) return falha(traduz(r.error));
+        if (!r.data.session) { m.innerHTML = `<div class="msg ok">Conta criada! Enviamos um link de confirmação para ${esc(v("email"))}. Confirme e depois entre aqui.</div>`; go.disabled = false; return; }
+      } else {
+        const r = await sb.auth.signInWithPassword({ email: v("email"), password: v("senha") });
+        if (r.error) return falha(traduz(r.error));
+      }
+    } catch (e) { falha(traduz(e)); }
+  };
+}
+
+function telaEspera(bloq) {
+  $app.innerHTML = topo() + `<div class="wrap"><div class="card login"><h2>${bloq ? "Acesso bloqueado" : "Cadastro em análise"}</h2>
+    <p>${bloq ? "Seu acesso foi bloqueado. Fale com a imobiliária." : "Recebemos seu cadastro. Assim que a imobiliária conferir seu CRECI, esta tela libera sozinha — não precisa recarregar."}</p>
+    ${S.corretor ? `<p class="sub">${esc(S.corretor.nome)} · CRECI ${esc(S.corretor.creci)}</p>` : `<div class="msg aviso">Não achamos seus dados de cadastro. Saia e crie a conta de novo.</div>`}</div></div>`;
+  document.getElementById("sair").onclick = () => sb.auth.signOut();
+}
+
+function unidadesFiltradas() {
+  const livres = S.slots.filter(s => !s.reservado);
+  const porU = new Map();
+  for (const s of livres) {
+    if (S.f.dia && s.dia !== S.f.dia) continue;
+    const k = s.predio + "|" + s.unidade;
+    if (!porU.has(k)) porU.set(k, []);
+    porU.get(k).push(s);
+  }
+  const busca = S.f.busca.toLowerCase();
+  const out = [];
+  for (const [k, slots] of porU) {
+    const u = S.unidades.find(x => x.id === k) || { id: k, predio: slots[0].predio, unidade: slots[0].unidade, info: [] };
+    if (S.f.predio && u.predio !== S.f.predio) continue;
+    if (busca && !(`${u.predio} ${u.unidade} ${(u.info || []).map(i => i.v).join(" ")}`.toLowerCase().includes(busca))) continue;
+    out.push({ u, slots });
+  }
+  return out.sort((a, b) => (a.u.predio + a.u.unidade).localeCompare(b.u.predio + b.u.unidade, "pt-BR", { numeric: true }));
+}
+
+function cardUnidade({ u, slots }) {
+  const info = u.info || [];
+  const tot = info.find(i => /total|pacote/i.test(i.t));
+  const dias = new Map();
+  for (const s of slots) { if (!dias.has(s.dia)) dias.set(s.dia, []); dias.get(s.dia).push(s); }
+  const conflito = (s) => [...S.sel.values()].some(o => o.id !== s.id && o.dia === s.dia && o.hora === s.hora);
+  return `<div class="card unidade"><header><div><h3>${esc(u.predio)} · ${esc(u.unidade)}</h3><span class="sub">${slots.length} horário(s) livre(s)</span></div>
+    ${tot ? `<div class="total" title="${esc(tot.t)}">${esc(tot.v)}</div>` : ""}</header>
+    ${info.length ? `<div class="info">${info.filter(i => i.v !== "" && i.v != null).map(i => `<div><small>${esc(i.t)}</small><b>${esc(i.v)}</b></div>`).join("")}</div>` : `<p class="sub">Informações da unidade ainda não publicadas.</p>`}
+    ${[...dias].map(([d, ss]) => `<div class="dia"><h4>${esc(dataBr(d))}</h4><div class="chips">${ss.map(s => {
+      const on = S.sel.has(s.id), bl = !on && conflito(s);
+      return `<button class="chip ${on ? "sel" : ""} ${bl ? "bloq" : ""}" data-slot="${s.id}" ${bl ? 'title="Você já escolheu outra unidade neste horário"' : ""}>${esc(s.hora)}${s.duracao_min ? ` <small>· ${s.duracao_min} min</small>` : ""}</button>`;
+    }).join("")}</div></div>`).join("")}</div>`;
+}
+
+function telaUnidades() {
+  const predios = [...new Set(S.slots.filter(s => !s.reservado).map(s => s.predio))].sort();
+  const lista = unidadesFiltradas();
+  const sel = [...S.sel.values()];
+  return `<div class="filtros">
+      <div class="campo"><label for="fp">Prédio</label><select id="fp"><option value="">Todos</option>${predios.map(p => `<option ${S.f.predio === p ? "selected" : ""}>${esc(p)}</option>`).join("")}</select></div>
+      <div class="campo"><label for="fd">Dia</label><input id="fd" type="date" min="${hoje()}" value="${esc(S.f.dia)}"></div>
+      <div class="campo"><label for="fb">Buscar</label><input id="fb" placeholder="Unidade, planta, varanda…" value="${esc(S.f.busca)}"></div></div>
+    ${lista.length ? lista.map(cardUnidade).join("") : `<div class="card vazio">Nenhuma unidade com horário livre para esse filtro.<br><span class="sub">Novos horários aparecem aqui na hora em que a imobiliária abrir.</span></div>`}
+    ${sel.length ? `<div class="carrinho"><div><b>${sel.length} visita(s) escolhida(s)</b><div class="sub">${sel.map(s => `${esc(s.predio)} ${esc(s.unidade)} · ${esc(dataBr(s.dia))} ${esc(s.hora)}`).join(" | ")}</div></div><div><button class="btn" id="limpar">Limpar</button> <button class="btn pri" id="conf">Continuar</button></div></div>` : ""}`;
+}
+
+function telaMinhas() {
+  const l = S.visitas;
+  if (!l.length) return `<div class="card vazio">Você ainda não marcou nenhuma visita.</div>`;
+  return l.map(v => {
+    const s = v.visitas_slots || {};
+    const futura = s.dia >= hoje() && v.status === "agendada";
+    return `<div class="card unidade"><header><div><h3>${esc(s.predio)} · ${esc(s.unidade)}</h3><span class="sub">${esc(s.dia ? dataBr(s.dia) : "")} às ${esc(s.hora || "")}</span></div><span class="selo ${esc(v.status)}">${esc(v.status)}</span></header>
+      <p class="sub" style="margin:10px 0 4px">Visitantes</p>
+      <ul style="margin:0 0 8px;padding-left:18px">${(v.visitantes || []).map(p => `<li>${esc(p.nome)} — RG ${esc(p.rg)}</li>`).join("")}</ul>
+      ${v.obs ? `<p class="sub">Obs.: ${esc(v.obs)}</p>` : ""}
+      ${futura ? `<button class="btn perigo" data-cancel="${v.id}">Cancelar visita</button>` : ""}</div>`;
+  }).join("");
+}
+
+function desenhar() {
+  if (!S.user) return;
+  if (!S.corretor) return telaEspera(false);
+  if (S.corretor.status === "bloqueado") return telaEspera(true);
+  if (S.corretor.status !== "aprovado") return telaEspera(false);
+  const ativa = document.activeElement && document.activeElement.id;
+  const pos = document.activeElement && document.activeElement.selectionStart;
+  $app.innerHTML = topo() + `<div class="wrap"><div class="abas"><button class="aba ${S.aba === "unidades" ? "on" : ""}" data-a="unidades">Unidades e horários</button><button class="aba ${S.aba === "minhas" ? "on" : ""}" data-a="minhas">Minhas visitas (${S.visitas.filter(v => v.status === "agendada").length})</button></div>${msgHtml()}${S.aba === "unidades" ? telaUnidades() : telaMinhas()}</div>`;
+  document.getElementById("sair").onclick = () => sb.auth.signOut();
+  $app.querySelectorAll("[data-a]").forEach(b => b.onclick = () => { S.aba = b.dataset.a; desenhar(); });
+  $app.querySelectorAll("[data-slot]").forEach(b => b.onclick = () => {
+    const id = Number(b.dataset.slot); const s = S.slots.find(x => x.id === id);
+    if (!s || b.classList.contains("bloq")) return;
+    if (S.sel.has(id)) S.sel.delete(id); else S.sel.set(id, s);
+    desenhar();
+  });
+  $app.querySelectorAll("[data-cancel]").forEach(b => b.onclick = async () => {
+    if (!confirm("Cancelar esta visita?")) return;
+    const r = await sb.rpc("visitas_cancelar", { p_visita: Number(b.dataset.cancel) });
+    if (r.error) return aviso(traduz(r.error), "erro");
+    await carregarTudo(); aviso("Visita cancelada."); 
+  });
+  const fp = document.getElementById("fp"); if (fp) fp.onchange = () => { S.f.predio = fp.value; desenhar(); };
+  const fd = document.getElementById("fd"); if (fd) fd.onchange = () => { S.f.dia = fd.value; desenhar(); };
+  const fb = document.getElementById("fb"); if (fb) fb.oninput = () => { S.f.busca = fb.value; desenhar(); };
+  const lm = document.getElementById("limpar"); if (lm) lm.onclick = () => { S.sel.clear(); desenhar(); };
+  const cf = document.getElementById("conf"); if (cf) cf.onclick = confirmar;
+  if (ativa === "fb") { const e = document.getElementById("fb"); if (e) { e.focus(); try { e.setSelectionRange(pos, pos); } catch (_) {} } }
+}
+
+function confirmar() {
+  const itens = [...S.sel.values()];
+  const fundo = el(`<div class="modal-fundo"><div class="modal" role="dialog" aria-modal="true" aria-label="Confirmar visitas">
+    <h2 style="margin-top:0">Confirmar ${itens.length} visita(s)</h2>
+    ${itens.map(s => `<div class="sel-item"><span>${esc(s.predio)} · ${esc(s.unidade)}</span><b>${esc(dataBr(s.dia))} ${esc(s.hora)}</b></div>`).join("")}
+    <h3>Quem vai visitar?</h3><p class="sub">Todas as pessoas que entram no prédio (de 1 a 6). Nome completo e RG.</p>
+    <div id="pessoas"></div><button class="btn" id="mais">+ Adicionar pessoa</button>
+    <div class="campo" style="margin-top:12px"><label for="obs">Observações (opcional)</label><textarea id="obs" rows="2" maxlength="500"></textarea></div>
+    <div id="mm"></div>
+    <div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn" id="voltar">Voltar</button><button class="btn pri" id="ok">Confirmar visitas</button></div></div></div>`);
+  document.body.appendChild(fundo);
+  const box = fundo.querySelector("#pessoas");
+  const add = () => {
+    if (box.children.length >= 6) return;
+    box.appendChild(el(`<div class="vis"><div class="campo" style="margin:0"><label>Nome completo</label><input class="vn" autocomplete="off"></div><div class="campo" style="margin:0"><label>RG</label><input class="vr" autocomplete="off"></div><button class="btn perigo rm" title="Remover" aria-label="Remover pessoa">✕</button></div>`));
+  };
+  add();
+  fundo.querySelector("#mais").onclick = add;
+  box.onclick = (e) => { if (e.target.classList.contains("rm") && box.children.length > 1) e.target.closest(".vis").remove(); };
+  fundo.querySelector("#voltar").onclick = () => fundo.remove();
+  fundo.querySelector("#ok").onclick = async () => {
+    const mm = fundo.querySelector("#mm"); const ok = fundo.querySelector("#ok");
+    const vis = [...box.querySelectorAll(".vis")].map(d => ({ nome: d.querySelector(".vn").value.trim(), rg: d.querySelector(".vr").value.trim() }));
+    if (vis.some(p => p.nome.length < 3 || p.rg.length < 4)) { mm.innerHTML = `<div class="msg erro">Preencha nome completo e RG de cada pessoa.</div>`; return; }
+    ok.disabled = true; mm.innerHTML = `<div class="msg aviso">Reservando…</div>`;
+    const obs = fundo.querySelector("#obs").value.trim();
+    const feitas = [], falhas = [];
+    for (const s of itens) {
+      const r = await sb.rpc("visitas_reservar", { p_slot: s.id, p_visitantes: vis, p_obs: obs });
+      if (r.error) falhas.push(`${s.predio} ${s.unidade} ${dataBr(s.dia)} ${s.hora}: ${traduz(r.error)}`); else { feitas.push(s.id); S.sel.delete(s.id); }
+    }
+    await carregarTudo();
+    if (!falhas.length) { fundo.remove(); S.aba = "minhas"; aviso(`${feitas.length} visita(s) confirmada(s)! A imobiliária já recebeu.`); }
+    else { mm.innerHTML = `<div class="msg erro">${feitas.length ? feitas.length + " confirmada(s). " : ""}Não deu para: <br>${falhas.map(esc).join("<br>")}</div>`; ok.disabled = false; desenhar(); }
+  };
+}
+
+// ------------------------------------------------------------------ fluxo
+async function entrar(carregar = true) {
+  try {
+    if (carregar) await carregarCorretor();
+    if (S.corretor && S.corretor.status === "aprovado") { await carregarTudo(); }
+    desenhar();
+  } catch (e) { $app.innerHTML = topo() + `<div class="wrap"><div class="msg erro">${esc(traduz(e))}</div><button class="btn" onclick="location.reload()">Tentar de novo</button></div>`; document.getElementById("sair").onclick = () => sb.auth.signOut(); }
+}
+
+sb.auth.onAuthStateChange(async (ev, session) => {
+  if (session && session.user) {
+    if (S.user && S.user.id === session.user.id) return;
+    S.user = session.user; S.msg = null;
+    await entrar(); assinar();
+  } else {
+    S.user = null; S.corretor = null; S.sel.clear(); S.visitas = []; S.slots = []; S.unidades = [];
+    if (S.canal) { sb.removeChannel(S.canal); S.canal = null; }
+    telaLogin("entrar");
+  }
+});
+// atualiza a cada 60 s por segurança (o tempo real já cuida do resto)
+setInterval(async () => { if (S.user && S.corretor && S.corretor.status === "aprovado" && !document.querySelector(".modal-fundo")) { try { await carregarTudo(); desenhar(); } catch (_) {} } }, 60000);
+telaLogin("entrar");
+</script>
+</body>
+</html>
