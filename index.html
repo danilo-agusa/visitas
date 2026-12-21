@@ -10,17 +10,7 @@
   --bg:#f4f6f9; --card:#ffffff; --txt:#16202e; --sub:#5d6b80; --linha:#e2e7ef;
   --azul:#2b5fa8; --azul-bg:#e6eefb; --verde:#1e7f57; --verde-bg:#e3f5ec; --ambar:#b26a00; --ambar-bg:#fff0c2; --verm:#c23b3b; --verm-bg:#fde8e8;
   --sombra:0 1px 2px rgba(16,24,40,.06),0 4px 14px rgba(16,24,40,.06);
-}
-@media (prefers-color-scheme: dark){
-  :root:not([data-tema="claro"]){
-    --bg:#0f141b; --card:#171e29; --txt:#e8edf5; --sub:#97a3b6; --linha:#273245;
-    --azul:#7aa7ea; --azul-bg:#1b2a44; --verde:#5fd0a0; --verde-bg:#14332a; --ambar:#f0b84a; --ambar-bg:#3a2d10; --verm:#f08080; --verm-bg:#3b1c1c;
-    --sombra:none;
-  }
-}
-:root[data-tema="escuro"]{
-  --bg:#0f141b; --card:#171e29; --txt:#e8edf5; --sub:#97a3b6; --linha:#273245;
-  --azul:#7aa7ea; --azul-bg:#1b2a44; --verde:#5fd0a0; --verde-bg:#14332a; --ambar:#f0b84a; --ambar-bg:#3a2d10; --verm:#f08080; --verm-bg:#3b1c1c; --sombra:none;
+  color-scheme:light;
 }
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
@@ -32,7 +22,6 @@ button,input,select,textarea{font:inherit;color:inherit}
 .btn{border:1px solid var(--linha);background:var(--card);border-radius:10px;padding:8px 14px;cursor:pointer;min-height:40px}
 .btn:hover{border-color:var(--azul)}
 .btn.pri{background:var(--azul);border-color:var(--azul);color:#fff;font-weight:600}
-[data-tema="escuro"] .btn.pri, :root:not([data-tema="claro"]) .btn.pri{color:#0b1220}
 .btn.perigo{color:var(--verm)}
 .btn:disabled{opacity:.5;cursor:not-allowed}
 .campo{display:flex;flex-direction:column;gap:4px;margin-bottom:12px}
@@ -105,6 +94,9 @@ button,input,select,textarea{font:inherit;color:inherit}
 .chip{font-weight:600;min-width:64px;text-align:center}
 .chip small{font-weight:400;opacity:.75}
 .carrinho{border-radius:14px 14px 0 0;border:1px solid var(--linha);max-width:1180px;margin:0 auto}
+.divpred{display:flex;align-items:center;gap:12px;margin:22px 2px 12px;font-size:18px;font-weight:800;color:var(--azul)}
+.divpred::after{content:"";flex:1;height:2px;background:linear-gradient(90deg,var(--azul),transparent);order:3}
+.divpred i{font-style:normal;font-size:12px;font-weight:600;color:var(--sub);background:var(--azul-bg);padding:2px 10px;border-radius:999px}
 .oculto{display:none!important}
 </style>
 </head>
@@ -277,7 +269,11 @@ function telaUnidades() {
       <div class="campo"><label for="fd">Dia</label><input id="fd" type="date" min="${hoje()}" value="${esc(S.f.dia)}"><button class="btn" id="fdtodos" type="button" style="margin-top:4px">${S.f.dia ? "Ver todos os dias" : "Só a partir de hoje"}</button></div>
       <div class="campo"><label for="fb">Buscar</label><input id="fb" placeholder="Unidade, planta, varanda…" value="${esc(S.f.busca)}"></div></div></div>
     <p class="resumo">${lista.length} unidade(s) com horário livre${S.f.dia ? ` em ${esc(dataBr(S.f.dia))}` : ""}</p>
-    ${lista.length ? `<div class="grade">${lista.map(cardUnidade).join("")}</div>` : `<div class="card vazio">Nenhuma unidade com horário livre para esse filtro. <span class="sub">(${S.unidades.length} unidade(s) no site · ${S.slots.filter(x => !x.reservado).length} horário(s) livre(s))</span>${S.f.dia ? "<br><b>Dica:</b> o filtro está em um dia só — toque em “Ver todos os dias”." : ""}<br><span class="sub">Novos horários aparecem aqui na hora em que a imobiliária abrir.</span></div>`}
+    ${lista.length ? (() => {
+      const por = new Map();
+      for (const x of lista) { const k = x.u.predio; if (!por.has(k)) por.set(k, []); por.get(k).push(x); }
+      return [...por].map(([pr, xs]) => `<div class="divpred"><span>${esc(pr)}</span><i>${xs.length} unidade(s)</i></div><div class="grade">${xs.map(cardUnidade).join("")}</div>`).join("");
+    })() : `<div class="card vazio">Nenhuma unidade com horário livre para esse filtro. <span class="sub">(${S.unidades.length} unidade(s) no site · ${S.slots.filter(x => !x.reservado).length} horário(s) livre(s))</span>${S.f.dia ? "<br><b>Dica:</b> o filtro está em um dia só — toque em “Ver todos os dias”." : ""}<br><span class="sub">Novos horários aparecem aqui na hora em que a imobiliária abrir.</span></div>`}
     ${sel.length ? `<div class="carrinho"><div><b>${sel.length} visita(s) escolhida(s)</b><div class="sub">${sel.map(s => `${esc(s.predio)} ${esc(s.unidade)} · ${esc(dataBr(s.dia))} ${esc(s.hora)}`).join(" | ")}</div></div><div><button class="btn" id="limpar">Limpar</button> <button class="btn pri" id="conf">Continuar</button></div></div>` : ""}`;
 }
 
