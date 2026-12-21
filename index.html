@@ -93,6 +93,7 @@ const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": 
 const el = (html) => { const t = document.createElement("template"); t.innerHTML = html.trim(); return t.content.firstElementChild; };
 const dataBr = (iso) => { const [y, m, d] = iso.split("-").map(Number); const dt = new Date(y, m - 1, d); return dt.toLocaleDateString("pt-BR", { weekday: "short", day: "2-digit", month: "2-digit" }); };
 const hoje = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+S.f.dia = hoje();
 const traduz = (e) => {
   const m = (e && (e.message || e.error_description)) || String(e);
   if (/Invalid login credentials/i.test(m)) return "E-mail ou senha incorretos.";
@@ -233,7 +234,7 @@ function telaUnidades() {
   const sel = [...S.sel.values()];
   return `<div class="filtros">
       <div class="campo"><label for="fp">Prédio</label><select id="fp"><option value="">Todos</option>${predios.map(p => `<option ${S.f.predio === p ? "selected" : ""}>${esc(p)}</option>`).join("")}</select></div>
-      <div class="campo"><label for="fd">Dia</label><input id="fd" type="date" min="${hoje()}" value="${esc(S.f.dia)}"></div>
+      <div class="campo"><label for="fd">Dia</label><input id="fd" type="date" min="${hoje()}" value="${esc(S.f.dia)}"><button class="btn" id="fdtodos" type="button" style="margin-top:4px">${S.f.dia ? "Ver todos os dias" : "Só a partir de hoje"}</button></div>
       <div class="campo"><label for="fb">Buscar</label><input id="fb" placeholder="Unidade, planta, varanda…" value="${esc(S.f.busca)}"></div></div>
     ${lista.length ? lista.map(cardUnidade).join("") : `<div class="card vazio">Nenhuma unidade com horário livre para esse filtro.<br><span class="sub">Novos horários aparecem aqui na hora em que a imobiliária abrir.</span></div>`}
     ${sel.length ? `<div class="carrinho"><div><b>${sel.length} visita(s) escolhida(s)</b><div class="sub">${sel.map(s => `${esc(s.predio)} ${esc(s.unidade)} · ${esc(dataBr(s.dia))} ${esc(s.hora)}`).join(" | ")}</div></div><div><button class="btn" id="limpar">Limpar</button> <button class="btn pri" id="conf">Continuar</button></div></div>` : ""}`;
@@ -276,7 +277,11 @@ function desenhar() {
     await carregarTudo(); aviso("Visita cancelada."); 
   });
   const fp = document.getElementById("fp"); if (fp) fp.onchange = () => { S.f.predio = fp.value; desenhar(); };
-  const fd = document.getElementById("fd"); if (fd) fd.onchange = () => { S.f.dia = fd.value; desenhar(); };
+  const fd = document.getElementById("fd"); if (fd) {
+    fd.onclick = () => { try { fd.showPicker(); } catch (e) {} };
+    fd.onchange = () => { const v = fd.value; if (v === "") { S.f.dia = ""; desenhar(); return; } const a = Number(v.slice(0, 4)); if (a < 2020 || a > 2100) return; S.f.dia = v; desenhar(); };
+  }
+  const fdt = document.getElementById("fdtodos"); if (fdt) fdt.onclick = () => { S.f.dia = S.f.dia ? "" : hoje(); desenhar(); };
   const fb = document.getElementById("fb"); if (fb) fb.oninput = () => { S.f.busca = fb.value; desenhar(); };
   const lm = document.getElementById("limpar"); if (lm) lm.onclick = () => { S.sel.clear(); desenhar(); };
   const cf = document.getElementById("conf"); if (cf) cf.onclick = confirmar;
