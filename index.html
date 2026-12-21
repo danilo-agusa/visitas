@@ -338,7 +338,7 @@ sb.auth.onAuthStateChange(async (ev, session) => {
   if (session && session.user) {
     if (S.user && S.user.id === session.user.id) return;
     S.user = session.user; S.msg = null;
-    await entrar(); assinar();
+    setTimeout(async () => { await entrar(); assinar(); }, 0);   // fora do callback: chamar o banco aqui dentro trava o supabase-js
   } else {
     S.user = null; S.corretor = null; S.sel.clear(); S.visitas = []; S.slots = []; S.unidades = [];
     if (S.canal) { sb.removeChannel(S.canal); S.canal = null; }
