@@ -113,6 +113,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .pess{background:var(--bg);border:1px solid var(--linha);border-radius:10px;padding:5px 10px;display:flex;flex-direction:column;line-height:1.25}
 .pess small{color:var(--sub);font-size:11px}
 .vobs{color:var(--sub);font-size:13px;background:var(--bg);border-radius:10px;padding:6px 10px}
+.duas{display:flex;gap:10px}.duas .campo:first-child{flex:1}
 .oculto{display:none!important}
 </style>
 </head>
@@ -158,6 +159,28 @@ function fimJanela() {   // domingo da semana que vem
   d.setDate(d.getDate() + (7 - ((d.getDay() + 6) % 7)) + 6);
   return iso(d);
 }
+// ---- máscaras automáticas
+const soDig = v => String(v || "").replace(/\D/g, "");
+function mascaraTel(v) {
+  const d = soDig(v).slice(0, 11);
+  if (d.length === 0) return "";
+  if (d.length <= 2) return `(${d}`;
+  if (d.length <= 6) return `(${d.slice(0, 2)}) ${d.slice(2)}`;
+  if (d.length <= 10) return `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}`;
+  return `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}`;
+}
+function mascaraCreci(v) {
+  const t = String(v || "").toUpperCase().replace(/[^0-9A-Z]/g, "");
+  const dig = (t.match(/^\d*/) || [""])[0].slice(0, 7);
+  const let_ = t.slice((t.match(/^\d*/) || [""])[0].length).replace(/[^A-Z]/g, "").slice(0, 3);
+  return dig + (let_ ? "-" + let_ : "");
+}
+const creciOk = v => /^\d{3,7}(-(F|J|TTI))?$/.test(v);
+const telOk = v => { const d = soDig(v); return d.length === 10 || (d.length === 11 && d[2] === "9"); };
+const UFS = ["SP","RJ","MG","ES","PR","SC","RS","MS","MT","GO","DF","BA","SE","AL","PE","PB","RN","CE","PI","MA","PA","AP","AM","RR","RO","AC","TO"];
+const ligaMascara = (id, fn) => { const el = document.getElementById(id); if (el) el.addEventListener("input", () => { const n = fn(el.value); if (n !== el.value) el.value = n; }); };
+const fmtTelBr = v => mascaraTel(v);
+
 const traduz = (e) => {
   const m = (e && (e.message || e.error_description)) || String(e);
   if (/Invalid login credentials/i.test(m)) return "E-mail ou senha incorretos.";
@@ -176,7 +199,7 @@ async function carregarCorretor() {
   if (!data) {      // primeira entrada depois de confirmar o e-mail: grava o cadastro com o que foi digitado no formulário
     const md = S.user.user_metadata || {};
     if (md.nome && md.creci) {
-      const r = await sb.rpc("visitas_cadastrar", { p_nome: md.nome, p_creci: md.creci });
+      const r = await sb.rpc("visitas_cadastrar", { p_nome: md.nome, p_creci: md.creci, p_telefone: md.telefone || "", p_uf: md.creci_uf || "SP" });
       if (r.error) throw r.error;
       const again = await sb.from("visitas_corretores").select("*").eq("uid", S.user.id).maybeSingle();
       S.corretor = again.data || null;
@@ -227,13 +250,16 @@ function telaLogin(modo = "entrar") {
     <div class="abas"><button class="aba ${modo === "entrar" ? "on" : ""}" data-m="entrar">Entrar</button><button class="aba ${modo === "criar" ? "on" : ""}" data-m="criar">Criar conta</button></div>
     <form id="f" novalidate>
       ${modo === "criar" ? `<div class="campo"><label for="nome">Nome completo</label><input id="nome" autocomplete="name" required></div>
-      <div class="campo"><label for="creci">CRECI</label><input id="creci" autocomplete="off" required placeholder="Ex.: 123456-F"></div>` : ""}
+      <div class="duas"><div class="campo"><label for="creci">CRECI</label><input id="creci" autocomplete="off" inputmode="text" required placeholder="123456-F" maxlength="11"></div>
+      <div class="campo" style="max-width:110px"><label for="uf">UF do CRECI</label><select id="uf">${UFS.map(u => `<option ${u === "SP" ? "selected" : ""}>${u}</option>`).join("")}</select></div></div>
+      <div class="campo"><label for="tel">Telefone / WhatsApp</label><input id="tel" type="tel" inputmode="numeric" autocomplete="tel" required placeholder="(11) 99999-9999" maxlength="15"></div>` : ""}
       <div class="campo"><label for="email">E-mail</label><input id="email" type="email" autocomplete="email" required></div>
       <div class="campo"><label for="senha">Senha ${modo === "criar" ? "(mín. 8 caracteres)" : ""}</label><input id="senha" type="password" autocomplete="${modo === "criar" ? "new-password" : "current-password"}" minlength="8" required></div>
       <div id="m">${msgHtml()}</div>
       <button class="btn pri" style="width:100%" id="go">${modo === "criar" ? "Criar conta" : "Entrar"}</button>
     </form></div></div>`;
   $app.querySelectorAll("[data-m]").forEach(b => b.onclick = () => { S.msg = null; telaLogin(b.dataset.m); });
+  ligaMascara("tel", mascaraTel); ligaMascara("creci", mascaraCreci);
   document.getElementById("f").onsubmit = async (ev) => {
     ev.preventDefault();
     const v = id => (document.getElementById(id)?.value || "").trim();
@@ -243,9 +269,10 @@ function telaLogin(modo = "entrar") {
     try {
       if (modo === "criar") {
         if (v("nome").split(/\s+/).length < 2) return falha("Informe nome e sobrenome.");
-        if (v("creci").length < 3) return falha("Informe o CRECI.");
+        if (!creciOk(v("creci"))) return falha("CRECI inválido. Use o formato 123456-F (número, e F ou J).");
+        if (!telOk(v("tel"))) return falha("Informe o telefone com DDD, por exemplo (11) 99999-9999.");
         if (v("senha").length < 8) return falha("A senha precisa de pelo menos 8 caracteres.");
-        const r = await sb.auth.signUp({ email: v("email"), password: v("senha"), options: { data: { nome: v("nome"), creci: v("creci") } } });
+        const r = await sb.auth.signUp({ email: v("email"), password: v("senha"), options: { data: { nome: v("nome"), creci: v("creci"), creci_uf: v("uf") || "SP", telefone: soDig(v("tel")) } } });
         if (r.error) return falha(traduz(r.error));
         if (!r.data.session) { m.innerHTML = `<div class="msg ok">Conta criada! Enviamos um link de confirmação para ${esc(v("email"))}. Confirme e depois entre aqui.</div>`; go.disabled = false; return; }
       } else {
@@ -256,10 +283,28 @@ function telaLogin(modo = "entrar") {
   };
 }
 
+function telaContato() {
+  $app.innerHTML = topo() + `<div class="wrap"><div class="card login"><h2>Falta seu telefone</h2>
+    <p class="sub">A imobiliária precisa de um telefone para falar com você sobre as visitas.</p>
+    <form id="fc" novalidate><div class="campo"><label for="tel">Telefone / WhatsApp</label><input id="tel" type="tel" inputmode="numeric" autocomplete="tel" required placeholder="(11) 99999-9999" maxlength="15"></div>
+    <div id="mc"></div><button class="btn pri" style="width:100%" id="gc">Salvar e continuar</button></form></div></div>`;
+  document.getElementById("sair").onclick = () => sb.auth.signOut();
+  ligaMascara("tel", mascaraTel);
+  document.getElementById("fc").onsubmit = async (ev) => {
+    ev.preventDefault();
+    const m = document.getElementById("mc"), b = document.getElementById("gc"), val = document.getElementById("tel").value;
+    if (!telOk(val)) { m.innerHTML = `<div class="msg erro">Informe o telefone com DDD, por exemplo (11) 99999-9999.</div>`; return; }
+    b.disabled = true;
+    const r = await sb.rpc("visitas_atualizar_contato", { p_telefone: soDig(val) });
+    if (r.error) { m.innerHTML = `<div class="msg erro">${esc(traduz(r.error))}</div>`; b.disabled = false; return; }
+    await entrar(); 
+  };
+}
+
 function telaEspera(bloq) {
   $app.innerHTML = topo() + `<div class="wrap"><div class="card login"><h2>${bloq ? "Acesso bloqueado" : "Cadastro em análise"}</h2>
     <p>${bloq ? "Seu acesso foi bloqueado. Fale com a imobiliária." : "Recebemos seu cadastro. Assim que a imobiliária conferir seu CRECI, esta tela libera sozinha — não precisa recarregar."}</p>
-    ${S.corretor ? `<p class="sub">${esc(S.corretor.nome)} · CRECI ${esc(S.corretor.creci)}</p>` : `<div class="msg aviso">Não achamos seus dados de cadastro. Saia e crie a conta de novo.</div>`}</div></div>`;
+    ${S.corretor ? `<p class="sub">${esc(S.corretor.nome)} · CRECI${S.corretor.creci_uf ? "/" + esc(S.corretor.creci_uf) : ""} ${esc(S.corretor.creci)}${S.corretor.telefone ? " · " + esc(fmtTelBr(S.corretor.telefone)) : ""}</p>` : `<div class="msg aviso">Não achamos seus dados de cadastro. Saia e crie a conta de novo.</div>`}</div></div>`;
   document.getElementById("sair").onclick = () => sb.auth.signOut();
 }
 
@@ -349,6 +394,7 @@ function desenhar() {
   if (!S.user) return;
   if (!S.corretor) return telaEspera(false);
   if (S.corretor.status === "bloqueado") return telaEspera(true);
+  if (!S.corretor.telefone) return telaContato();
   if (S.corretor.status !== "aprovado") return telaEspera(false);
   const ativa = document.activeElement && document.activeElement.id;
   const pos = document.activeElement && document.activeElement.selectionStart;
