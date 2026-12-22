@@ -152,7 +152,13 @@ function feriados(ano) {
 }
 function diaUtil(iso8) {
   const [a, m, d] = iso8.split("-").map(Number), dt = new Date(a, m - 1, d), w = dt.getDay();
-  return w !== 0 && w !== 6 && !feriados(a).has(iso8);
+  return w !== 0 && !feriados(a).has(iso8);
+}
+const HORAS_SEMANA = ["09:00", "10:00", "11:00", "14:00", "15:00", "16:00"], HORAS_SABADO = ["09:00", "10:00", "11:00", "12:00"];
+function horarioOk(x) {   // horários automáticos fora do padrão (ex.: 17h antigo) não aparecem
+  if (x.criado_por !== "auto") return true;
+  const [a, m, d] = x.dia.split("-").map(Number);
+  return (new Date(a, m - 1, d).getDay() === 6 ? HORAS_SABADO : HORAS_SEMANA).includes(x.hora);
 }
 function fimJanela() {   // domingo da semana que vem
   const d = new Date(); d.setHours(0, 0, 0, 0);
@@ -216,7 +222,7 @@ async function carregarTudo() {
   ]);
   for (const r of [u, s, v]) if (r.error) throw r.error;
   const _fim = fimJanela();
-  S.unidades = u.data; S.slots = s.data.filter(x => x.dia <= _fim && diaUtil(x.dia)); S.visitas = v.data;
+  S.unidades = u.data; S.slots = s.data.filter(x => x.dia <= _fim && diaUtil(x.dia) && horarioOk(x)); S.visitas = v.data;
   if (!S.diaAuto) {   // primeira carga: se hoje já não tem horário livre, abre no primeiro dia que tem
     S.diaAuto = true;
     const livres = S.slots.filter(x => !x.reservado);
